@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Daily Attendance App</title>
+  <!-- App Logo / Favicon (Vercel မှာ logo.png အမည်ဖြင့် တွဲတင်ပါ) -->
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="apple-touch-icon" href="./logo.png" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f294a;
+      --primary-dark: #091a30;
+      --gold: #e5b842;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #57606a;
+      --danger: #d93025;
+      --success: #188038;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Pyidaungsu", "Noto Sans Myanmar", "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+    }
+
+    /* Login Overlay */
+    #loginScreen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #0f294a 0%, #1d4ed8 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+
+    .login-card {
+      background: #fff;
+      width: 100%;
+      max-width: 380px;
+      padding: 28px 24px;
+      border-radius: 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+      text-align: center;
+    }
+
+    .login-logo {
+      width: 84px;
+      height: 84px;
+      border-radius: 18px;
+      object-fit: cover;
+      border: 2px solid var(--gold);
+      margin: 0 auto 10px auto;
+      display: block;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    .login-card h2 {
+      margin: 0 0 6px 0;
+      color: var(--primary);
+      font-size: 1.35rem;
+    }
+
+    .login-card p {
+      margin: 0 0 20px 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .form-group {
+      text-align: left;
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #333;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    .login-btn {
+      width: 100%;
+      padding: 12px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    #loginError {
+      color: var(--danger);
+      font-size: 0.85rem;
+      margin-top: 10px;
+      min-height: 18px;
+    }
+
+    #appScreen {
+      display: none;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .app-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1.5px solid var(--gold);
+      background: #fff;
+    }
+
+    header .title {
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+
+    .sync-badge {
+      font-size: 0.72rem;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 3px 8px;
+      border-radius: 12px;
+      margin-right: 8px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+    }
+
+    .logout-btn {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .tabs {
+      display: flex;
+      overflow-x: auto;
+      background: #e9eef6;
+      border-bottom: 2px solid var(--border);
+      padding: 6px 6px 0 6px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      flex: 1 0 auto;
+      padding: 10px 12px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: #dce3ee;
+      color: #333;
+      border-radius: 8px 8px 0 0;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--primary);
+      border-color: var(--border);
+    }
+
+    .container {
+      padding: 12px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .sheet-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+
+    .sheet-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sheet-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .search-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+    }
+
+    .search-bar input {
+      border: none;
+      background: transparent;
+      padding: 4px 6px;
+      font-size: 0.9rem;
+      flex: 1;
+      outline: none;
+    }
+
+    .search-clear {
+      background: #e2e8f0;
+      color: #1f2328;
+      border: none;
+      border-radius: 5px;
+      padding: 4px 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn {
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-add {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-pdf {
+      background: #d93025;
+      color: #fff;
+    }
+
+    .btn-del {
+      background: #fde8e8;
+      color: var(--danger);
+      padding: 5px 9px;
+      font-size: 0.82rem;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 540px;
+      font-size: 0.9rem;
+    }
+
+    table.site-labour-table {
+      min-width: 660px;
+    }
+
+    table.office-table {
+      min-width: 820px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 6px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #0f294a;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #c6cdd5;
+      border-radius: 5px;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input[type="number"] {
+      text-align: right;
+    }
+
+    .date-cell {
+      min-width: 165px;
+      text-align: center;
+    }
+
+    .mm-date {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: #0b5394;
+      background: #eef5fc;
+      padding: 2px 4px;
+      border-radius: 4px;
+      line-height: 1.3;
+    }
+
+    .amount-cell {
+      font-weight: 700;
+      text-align: right;
+      background: #f8fafc;
+      min-width: 105px;
+      padding-right: 10px;
+    }
+
+    tfoot td {
+      font-weight: 700;
+      background: #eef2f7;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 8px;
+      text-align: right;
+    }
+
+    footer {
+      text-align: center;
+      padding: 14px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen">
+    <div class="login-card">
+      <img src="./logo.png" alt="App Logo" class="login-logo" onerror="this.style.display='none'" />
+      <h2>Daily Attendance Record</h2>
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" placeholder="Username" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Password" autocomplete="current-password" />
+      </div>
+      <button class="login-btn" onclick="handleLogin()">Login</button>
+      <div id="loginError"></div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SCREEN -->
+  <div id="appScreen">
+    <header>
+      <div class="brand-left">
+        <img src="./logo.png" alt="Logo" class="app-logo" onerror="this.style.display='none'" />
+        <div class="title">Daily Attendance Record</div>
+      </div>
+      <div class="header-right">
+        <span class="sync-badge" id="syncStatus">Offline Ready</span>
+        <button class="logout-btn" onclick="handleLogout()">Logout</button>
+      </div>
+    </header>
+
+    <div class="tabs" id="tabs"></div>
+
+    <div class="container">
+      <div class="sheet-card">
+        <div class="sheet-header">
+          <h2 class="sheet-title" id="sheetTitle"></h2>
+          <div class="actions">
+            <button class="btn btn-add" onclick="addRow()">+ လူထပ်ထည့်ရန်</button>
+            <button class="btn btn-pdf" onclick="exportAllSheetsPDF()">PDF</button>
+          </div>
+        </div>
+
+        <div class="search-bar">
+          <span>🔍</span>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="ဤ Tab ထဲတွင် ရှာရန် (Date, မြန်မာရက်, Labour, Site, Qty, Remark)..."
+            oninput="handleSearch(this.value)"
+          />
+          <button class="search-clear" onclick="clearSearch()">Clear</button>
+        </div>
+
+        <div class="table-wrap" id="tableContainer"></div>
+      </div>
+    </div>
+
+    <footer>Developed by Zwe Maung Maung © 2026</footer>
+  </div>
+
+  <!-- Firebase Modular SDK (v10) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCP-95y6tb0iloezIwJQJQtL0R-2N6shFA",
+      authDomain: "attendance-record-ee940.firebaseapp.com",
+      projectId: "attendance-record-ee940",
+      storageBucket: "attendance-record-ee940.firebasestorage.app",
+      messagingSenderId: "363154617420",
+      appId: "1:363154617420:web:fa68ebacc6ab134804f0e9",
+      measurementId: "G-CP7Y1FDDSL"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const DOC_REF = doc(db, "labourApp", "sheetsData_v2");
+    const syncStatusEl = document.getElementById('syncStatus');
+
+    window.syncToCloud = async function(data) {
+      try {
+        await setDoc(DOC_REF, { payload: JSON.stringify(data), updatedAt: new Date().toISOString() });
+        syncStatusEl.textContent = "Cloud Synced";
+        syncStatusEl.style.background = "rgba(24, 128, 56, 0.85)";
+      } catch (e) {
+        syncStatusEl.textContent = "Local Saved (Offline)";
+        syncStatusEl.style.background = "rgba(180, 83, 9, 0.85)";
+      }
+    };
+
+    onSnapshot(DOC_REF, (snapshot) => {
+      if (snapshot.exists()) {
+        try {
+          const remote = JSON.parse(snapshot.data().payload);
+          if (remote && typeof remote === 'object') {
+            window.applyRemoteData(remote);
+            syncStatusEl.textContent = "Cloud Synced";
+            syncStatusEl.style.background = "rgba(24, 128, 56, 0.85)";
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      }
+    }, () => {
+      syncStatusEl.textContent = "Local Saved (Offline)";
+      syncStatusEl.style.background = "rgba(180, 83, 9, 0.85)";
+    });
+  </script>
+
+  <script>
+    const VALID_USER = 'zwemgmg';
+    const VALID_PASS = 'zwe23';
+    const AUTH_KEY = 'labour_app_auth_v1';
+
+    function checkAuth() {
+      if (localStorage.getItem(AUTH_KEY) === 'true') {
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('appScreen').style.display = 'block';
+      } else {
+        document.getElementById('loginScreen').style.display = 'flex';
+        document.getElementById('appScreen').style.display = 'none';
+      }
+    }
+
+    function handleLogin() {
+      const u = document.getElementById('username').value.trim();
+      const p = document.getElementById('password').value.trim();
+      const err = document.getElementById('loginError');
+      if (u === VALID_USER && p === VALID_PASS) {
+        localStorage.setItem(AUTH_KEY, 'true');
+        err.textContent = '';
+        checkAuth();
+      } else {
+        err.textContent = 'Username သို့မဟုတ် Password မှားယွင်းနေပါသည်။';
+      }
+    }
+
+    function handleLogout() {
+      localStorage.removeItem(AUTH_KEY);
+      document.getElementById('username').value = '';
+      document.getElementById('password').value = '';
+      checkAuth();
+    }
+
+    document.getElementById('password').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleLogin();
+    });
+
+    function gregorianToJDN(year, month, day) {
+      let a = Math.floor((14 - month) / 12);
+      let y = year + 4800 - a;
+      let m = month + 12 * a - 3;
+      return day + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+    }
+
+    function toMyanmarDigits(num) {
+      const mm = ['၀', '၁', '၂', '၃', '၄', '၅', '၆', '၇', '၈', '၉'];
+      return String(num).replace(/\d/g, d => mm[d]);
+    }
+
+    function getMyanmarDate(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return '';
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      const d = parseInt(parts[2], 10);
+      if (isNaN(y) || isNaN(m) || isNaN(d)) return '';
+
+      const diff = gregorianToJDN(y, m, d) - gregorianToJDN(2026, 12, 19);
+      const months = [
+        'တန်ခူး', 'ကဆုန်', 'နယုန်', 'ဝါဆို', 'ဝါခေါင်', 'တော်သလင်း',
+        'သီတင်းကျွတ်', 'တန်ဆောင်မုန်း', 'နတ်တော်', 'ပြာသို', 'တပို့တွဲ', 'တပေါင်း'
+      ];
+      let my = 1388, mIdx = 8, mDay = 10;
+      const daysInMonth = (year, idx) => (idx % 2 === 1) ? 30 : 29;
+
+      if (diff > 0) {
+        let rem = diff;
+        while (rem > 0) {
+          let dim = daysInMonth(my, mIdx);
+          if (mDay + rem <= dim) { mDay += rem; rem = 0; }
+          else { rem -= (dim - mDay + 1); mDay = 1; mIdx++; if (mIdx >= 12) { mIdx = 0; my++; } }
+        }
+      } else if (diff < 0) {
+        let rem = -diff;
+        while (rem > 0) {
+          if (mDay - rem >= 1) { mDay -= rem; rem = 0; }
+          else { rem -= mDay; mIdx--; if (mIdx < 0) { mIdx = 11; my--; } mDay = daysInMonth(my, mIdx); }
+        }
+      }
+
+      const monthName = months[mIdx];
+      let phase = '';
+      if (mDay < 15) phase = `လဆန်း ${toMyanmarDigits(mDay)} ရက်`;
+      else if (mDay === 15) phase = `လပြည့်နေ့`;
+      else if (mDay < daysInMonth(my, mIdx)) phase = `လဆုတ် ${toMyanmarDigits(mDay - 15)} ရက်`;
+      else phase = `လကွယ်နေ့`;
+
+      return `${toMyanmarDigits(my)} ခု၊ ${monthName}${phase}`;
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    const STORAGE_KEY = 'labour_app_data_v2';
+    const DEFAULT_DATA = {
+      sheet1: {
+        name: 'အမျိုးသား ၃ထပ်ဆောင်',
+        type: 'labour',
+        rows: [
+          { date: '2026-12-19', labour: 'ပန်းရံ', qty: 6 },
+          { date: '2026-12-19', labour: 'လက်သမား', qty: 8 },
+          { date: '2026-12-19', labour: 'ချည်/ကွေး', qty: 7 }
+        ]
+      },
+      sheet2: {
+        name: 'အမျိုးသမီး ၃ထပ်ဆောင်',
+        type: 'labour',
+        rows: [
+          { date: '2026-12-19', labour: 'ပန်းရံ', qty: 6 },
+          { date: '2026-12-19', labour: 'လက်သမား', qty: 8 },
+          { date: '2026-12-19', labour: 'ချည်/ကွေး', qty: 7 }
+        ]
+      },
+      sheet3: {
+        name: 'B.Sc Sport စာသင်ဆောင်',
+        type: 'labour',
+        rows: [
+          { date: '2026-12-19', labour: 'ပန်းရံ', qty: 6 },
+          { date: '2026-12-19', labour: 'လက်သမား', qty: 8 },
+          { date: '2026-12-19', labour: 'ချည်/ကွေး', qty: 7 }
+        ]
+      },
+      sheet3_5: {
+        name: 'အုတ် စီ/ချော',
+        type: 'masonry',
+        rows: [
+          { date: '2026-12-19', labour: 'အုတ်စီ', site: 'Site - 1', qty: 5 },
+          { date: '2026-12-19', labour: 'အုတ်ချော', site: 'Site - 2', qty: 4 }
+        ]
+      },
+      sheet4: {
+        name: 'ရုံးအဖွဲ့',
+        type: 'office',
+        rows: [
+          { date: '2026-12-19', labour: 'အထွေထွေ', site: 'Site - 1', qty: 6, rate: 25000, remark: '' },
+          { date: '2027-12-20', labour: 'အထွေထွေ', site: 'Site - 2', qty: 8, rate: 25000, remark: '' },
+          { date: '2028-12-21', labour: 'အထွေထွေ', site: 'Site - 3', qty: 7, rate: 25000, remark: '' }
+        ]
+      }
+    };
+
+    let appData = loadData();
+    let currentSheetKey = 'sheet1';
+    let searchQueries = {
+      sheet1: '',
+      sheet2: '',
+      sheet3: '',
+      sheet3_5: '',
+      sheet4: ''
+    };
+
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        const parsed = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_DATA));
+        if (!parsed.sheet3_5) {
+          const ordered = {};
+          Object.keys(DEFAULT_DATA).forEach(k => {
+            ordered[k] = parsed[k] || JSON.parse(JSON.stringify(DEFAULT_DATA[k]));
+          });
+          return ordered;
+        }
+        return parsed;
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      if (typeof window.syncToCloud === 'function') {
+        window.syncToCloud(appData);
+      }
+    }
+
+    window.applyRemoteData = function(remote) {
+      appData = remote;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      renderTabs();
+      renderSheet();
+    };
+
+    function formatNumber(n) {
+      return Number(n || 0).toLocaleString('en-US');
+    }
+
+    function handleSearch(val) {
+      searchQueries[currentSheetKey] = val;
+      renderSheet();
+    }
+
+    function clearSearch() {
+      searchQueries[currentSheetKey] = '';
+      document.getElementById('searchInput').value = '';
+      renderSheet();
+    }
+
+    function matchesSearch(sheet, row, idx, query) {
+      const q = (query || '').trim().toLowerCase();
+      if (!q) return true;
+      const qty = Number(row.qty || 0);
+      const rate = Number(row.rate || 0);
+      const amount = qty * rate;
+      const haystack = [
+        String(idx + 1),
+        row.date || '',
+        getMyanmarDate(row.date || ''),
+        row.labour || '',
+        row.site || '',
+        String(qty),
+        String(rate),
+        String(amount),
+        row.remark || ''
+      ].join(' ').toLowerCase();
+      return haystack.includes(q);
+    }
+
+    function renderTabs() {
+      const tabsEl = document.getElementById('tabs');
+      tabsEl.innerHTML = '';
+      Object.keys(appData).forEach(key => {
+        const btn = document.createElement('button');
+        btn.className = 'tab-btn' + (key === currentSheetKey ? ' active' : '');
+        btn.textContent = appData[key].name;
+        btn.onclick = () => {
+          currentSheetKey = key;
+          document.getElementById('searchInput').value = searchQueries[key] || '';
+          renderTabs();
+          renderSheet();
+        };
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    function renderSheet() {
+      const sheet = appData[currentSheetKey];
+      document.getElementById('sheetTitle').textContent = sheet.name;
+      const query = searchQueries[currentSheetKey] || '';
+      const container = document.getElementById('tableContainer');
+
+      const filteredEntries = sheet.rows
+        .map((row, idx) => ({ row, idx }))
+        .filter(({ row, idx }) => matchesSearch(sheet, row, idx, query));
+
+      if (sheet.type === 'labour') {
+        let totalQty = 0;
+        const rowsHtml = filteredEntries.map(({ row, idx }) => {
+          totalQty += Number(row.qty || 0);
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td class="date-cell">
+                <input type="date" value="${row.date}" onchange="updateField(${idx}, 'date', this.value)" />
+                <span class="mm-date">${getMyanmarDate(row.date)}</span>
+              </td>
+              <td>
+                <select onchange="updateField(${idx}, 'labour', this.value)">
+                  <option value="ပန်းရံ" ${row.labour === 'ပန်းရံ' ? 'selected' : ''}>ပန်းရံ</option>
+                  <option value="လက်သမား" ${row.labour === 'လက်သမား' ? 'selected' : ''}>လက်သမား</option>
+                  <option value="ချည်/ကွေး" ${row.labour === 'ချည်/ကွေး' ? 'selected' : ''}>ချည်/ကွေး</option>
+                </select>
+              </td>
+              <td style="width: 110px;">
+                <input type="number" min="0" value="${row.qty}" onchange="updateField(${idx}, 'qty', this.value)" />
+              </td>
+              <td style="width: 70px;">
+                <button class="btn btn-del" onclick="deleteRow(${idx})">ဖျက်</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 50px;">No.</th>
+                <th>Date</th>
+                <th>Labour</th>
+                <th>Qty</th>
+                <th style="width: 70px;"></th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml || '<tr><td colspan="5" style="padding:14px;color:#666;">ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်းမရှိပါ။</td></tr>'}</tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3" style="text-align: right; padding-right: 12px;">စုစုပေါင်း (Total Qty)</td>
+                <td style="text-align: right; padding-right: 10px;">${formatNumber(totalQty)}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        `;
+      } else if (sheet.type === 'masonry') {
+        let totalQty = 0;
+        const rowsHtml = filteredEntries.map(({ row, idx }) => {
+          totalQty += Number(row.qty || 0);
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td class="date-cell">
+                <input type="date" value="${row.date}" onchange="updateField(${idx}, 'date', this.value)" />
+                <span class="mm-date">${getMyanmarDate(row.date)}</span>
+              </td>
+              <td style="min-width: 120px;">
+                <input type="text" value="${row.labour || ''}" placeholder="Labour..." onchange="updateField(${idx}, 'labour', this.value)" />
+              </td>
+              <td style="min-width: 125px;">
+                <select onchange="updateField(${idx}, 'site', this.value)">
+                  <option value="Site - 1" ${row.site === 'Site - 1' ? 'selected' : ''}>Site - 1</option>
+                  <option value="Site - 2" ${row.site === 'Site - 2' ? 'selected' : ''}>Site - 2</option>
+                  <option value="Site - 3" ${row.site === 'Site - 3' ? 'selected' : ''}>Site - 3</option>
+                </select>
+              </td>
+              <td style="width: 105px;">
+                <input type="number" min="0" value="${row.qty}" onchange="updateField(${idx}, 'qty', this.value)" />
+              </td>
+              <td style="width: 70px;">
+                <button class="btn btn-del" onclick="deleteRow(${idx})">ဖျက်</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <table class="site-labour-table">
+            <thead>
+              <tr>
+                <th style="width: 50px;">No.</th>
+                <th>Date</th>
+                <th>Labour</th>
+                <th>Site</th>
+                <th>Qty</th>
+                <th style="width: 70px;"></th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml || '<tr><td colspan="6" style="padding:14px;color:#666;">ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်းမရှိပါ။</td></tr>'}</tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4" style="text-align: right; padding-right: 12px;">စုစုပေါင်း (Total Qty)</td>
+                <td style="text-align: right; padding-right: 10px;">${formatNumber(totalQty)}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        `;
+      } else {
+        let totalQty = 0, totalAmount = 0;
+        const rowsHtml = filteredEntries.map(({ row, idx }) => {
+          const qty = Number(row.qty || 0);
+          const rate = Number(row.rate || 0);
+          const amount = qty * rate;
+          totalQty += qty;
+          totalAmount += amount;
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td class="date-cell">
+                <input type="date" value="${row.date}" onchange="updateField(${idx}, 'date', this.value)" />
+                <span class="mm-date">${getMyanmarDate(row.date)}</span>
+              </td>
+              <td style="min-width: 110px;">
+                <input type="text" value="${row.labour || ''}" onchange="updateField(${idx}, 'labour', this.value)" />
+              </td>
+              <td style="min-width: 110px;">
+                <select onchange="updateField(${idx}, 'site', this.value)">
+                  <option value="Site - 1" ${row.site === 'Site - 1' ? 'selected' : ''}>Site - 1</option>
+                  <option value="Site - 2" ${row.site === 'Site - 2' ? 'selected' : ''}>Site - 2</option>
+                  <option value="Site - 3" ${row.site === 'Site - 3' ? 'selected' : ''}>Site - 3</option>
+                </select>
+              </td>
+              <td style="width: 85px;">
+                <input type="number" min="0" value="${qty}" onchange="updateField(${idx}, 'qty', this.value)" />
+              </td>
+              <td style="width: 110px;">
+                <input type="number" min="0" value="${rate}" onchange="updateField(${idx}, 'rate', this.value)" />
+              </td>
+              <td class="amount-cell">${formatNumber(amount)}</td>
+              <td style="min-width: 130px;">
+                <input type="text" value="${row.remark || ''}" placeholder="မှတ်ချက်..." onchange="updateField(${idx}, 'remark', this.value)" />
+              </td>
+              <td style="width: 65px;">
+                <button class="btn btn-del" onclick="deleteRow(${idx})">ဖျက်</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <table class="office-table">
+            <thead>
+              <tr>
+                <th style="width: 45px;">No.</th>
+                <th>Date</th>
+                <th>Labour</th>
+                <th>Site</th>
+                <th>Qty</th>
+                <th>Rate</th>
+                <th>Amount</th>
+                <th>Remark</th>
+                <th style="width: 65px;"></th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml || '<tr><td colspan="9" style="padding:14px;color:#666;">ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်းမရှိပါ။</td></tr>'}</tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4" style="text-align: right; padding-right: 12px;">စုစုပေါင်း (Total)</td>
+                <td style="text-align: right; padding-right: 10px;">${formatNumber(totalQty)}</td>
+                <td></td>
+                <td class="amount-cell">${formatNumber(totalAmount)}</td>
+                <td colspan="2"></td>
+              </tr>
+            </tfoot>
+          </table>
+        `;
+      }
+    }
+
+    function updateField(rowIndex, field, value) {
+      if (field === 'qty' || field === 'rate') {
+        appData[currentSheetKey].rows[rowIndex][field] = Number(value || 0);
+      } else {
+        appData[currentSheetKey].rows[rowIndex][field] = value;
+      }
+      saveData();
+      renderSheet();
+    }
+
+    function addRow() {
+      const sheet = appData[currentSheetKey];
+      const today = getTodayISO();
+      if (sheet.type === 'labour') {
+        sheet.rows.push({ date: today, labour: 'ပန်းရံ', qty: 0 });
+      } else if (sheet.type === 'masonry') {
+        sheet.rows.push({ date: today, labour: 'အုတ်စီ', site: 'Site - 1', qty: 0 });
+      } else {
+        sheet.rows.push({ date: today, labour: 'အထွေထွေ', site: 'Site - 1', qty: 0, rate: 25000, remark: '' });
+      }
+      saveData();
+      renderSheet();
+    }
+
+    function deleteRow(rowIndex) {
+      if (confirm('ဤအတန်းကို ဖျက်ရန် သေချာပါသလား?')) {
+        appData[currentSheetKey].rows.splice(rowIndex, 1);
+        saveData();
+        renderSheet();
+      }
+    }
+
+    function exportAllSheetsPDF() {
+      const wrapper = document.createElement('div');
+      wrapper.style.fontFamily = '"Pyidaungsu", "Noto Sans Myanmar", sans-serif';
+
+      const keys = Object.keys(appData);
+      keys.forEach((key, idx) => {
+        const sheet = appData[key];
+        const pageDiv = document.createElement('div');
+        pageDiv.style.padding = '14px';
+        if (idx < keys.length - 1) pageDiv.style.pageBreakAfter = 'always';
+
+        let bodyRows = '';
+        if (sheet.type === 'labour') {
+          let totalQty = 0;
+          sheet.rows.forEach((r, i) => {
+            totalQty += Number(r.qty || 0);
+            bodyRows += `
+              <tr>
+                <td style="border:1px solid #333;padding:6px;text-align:center;">${i + 1}</td>
+                <td style="border:1px solid #333;padding:6px;text-align:center;">${r.date}<br/><small>${getMyanmarDate(r.date)}</small></td>
+                <td style="border:1px solid #333;padding:6px;text-align:center;">${r.labour}</td>
+                <td style="border:1px solid #333;padding:6px;text-align:right;">${formatNumber(r.qty)}</td>
+              </tr>
+            `;
+          });
+          pageDiv.innerHTML = `
+            <h2 style="text-align:center;color:#0f294a;margin:0 0 10px 0;">${sheet.name}</h2>
+            <table style="width:100%;border-collapse:collapse;font-size:12px;">
+              <thead>
+                <tr style="background:#0f294a;color:#fff;">
+                  <th style="border:1px solid #333;padding:6px;">No.</th>
+                  <th style="border:1px solid #333;padding:6px;">Date</th>
+                  <th style="border:1px solid #333;padding:6px;">Labour</th>
+                  <th style="border:1px solid #333;padding:6px;">Qty</th>
+                </tr>
+              </thead>
+              <tbody>${bodyRows}</tbody>
+              <tfoot>
+                <tr style="background:#eef2f7;font-weight:bold;">
+                  <td colspan="3" style="border:1px solid #333;padding:6px;text-align:right;">စုစုပေါင်း (Total Qty)</td>
+                  <td style="border:1px solid #333;padding:6px;text-align:right;">${formatNumber(totalQty)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          `;
+        } else if (sheet.type === 'masonry') {
+          let totalQty = 0;
+          sheet.rows.forEach((r, i) => {
+            totalQty += Number(r.qty || 0);
+            bodyRows += `
+              <tr>
+                <td style="border:1px solid #333;padding:6px;text-align:center;">${i + 1}</td>
+                <td style="border:1px solid #333;padding:6px;text-align:center;">${r.date}<br/><small>${getMyanmarDate(r.date)}</small></td>
+                <td style="border:1px solid #333;padding:6px;text-align:center;">${r.labour || ''}</td>
+                <td style="border:1px solid #333;padding:6px;text-align:center;">${r.site}</td>
+                <td style="border:1px solid #333;padding:6px;text-align:right;">${formatNumber(r.qty)}</td>
+              </tr>
+            `;
+          });
+          pageDiv.innerHTML = `
+            <h2 style="text-align:center;color:#0f294a;margin:0 0 10px 0;">${sheet.name}</h2>
+            <table style="width:100%;border-collapse:collapse;font-size:12px;">
+              <thead>
+                <tr style="background:#0f294a;color:#fff;">
+                  <th style="border:1px solid #333;padding:6px;">No.</th>
+                  <th style="border:1px solid #333;padding:6px;">Date</th>
+                  <th style="border:1px solid #333;padding:6px;">Labour</th>
+                  <th style="border:1px solid #333;padding:6px;">Site</th>
+                  <th style="border:1px solid #333;padding:6px;">Qty</th>
+                </tr>
+              </thead>
+              <tbody>${bodyRows}</tbody>
+              <tfoot>
+                <tr style="background:#eef2f7;font-weight:bold;">
+                  <td colspan="4" style="border:1px solid #333;padding:6px;text-align:right;">စုစုပေါင်း (Total Qty)</td>
+                  <td style="border:1px solid #333;padding:6px;text-align:right;">${formatNumber(totalQty)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          `;
+        } else {
+          let totalQty = 0, totalAmount = 0;
+          sheet.rows.forEach((r, i) => {
+            const qty = Number(r.qty || 0);
+            const rate = Number(r.rate || 0);
+            const amount = qty * rate;
+            totalQty += qty;
+            totalAmount += amount;
+            bodyRows += `
+              <tr>
+                <td style="border:1px solid #333;padding:5px;text-align:center;">${i + 1}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:center;">${r.date}<br/><small>${getMyanmarDate(r.date)}</small></td>
+                <td style="border:1px solid #333;padding:5px;text-align:center;">${r.labour || ''}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:center;">${r.site}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right;">${formatNumber(qty)}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right;">${formatNumber(rate)}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right;">${formatNumber(amount)}</td>
+                <td style="border:1px solid #333;padding:5px;">${r.remark || ''}</td>
+              </tr>
+            `;
+          });
+          pageDiv.innerHTML = `
+            <h2 style="text-align:center;color:#0f294a;margin:0 0 10px 0;">${sheet.name}</h2>
+            <table style="width:100%;border-collapse:collapse;font-size:11px;">
+              <thead>
+                <tr style="background:#0f294a;color:#fff;">
+                  <th style="border:1px solid #333;padding:5px;">No.</th>
+                  <th style="border:1px solid #333;padding:5px;">Date</th>
+                  <th style="border:1px solid #333;padding:5px;">Labour</th>
+                  <th style="border:1px solid #333;padding:5px;">Site</th>
+                  <th style="border:1px solid #333;padding:5px;">Qty</th>
+                  <th style="border:1px solid #333;padding:5px;">Rate</th>
+                  <th style="border:1px solid #333;padding:5px;">Amount</th>
+                  <th style="border:1px solid #333;padding:5px;">Remark</th>
+                </tr>
+              </thead>
+              <tbody>${bodyRows}</tbody>
+              <tfoot>
+                <tr style="background:#eef2f7;font-weight:bold;">
+                  <td colspan="4" style="border:1px solid #333;padding:5px;text-align:right;">စုစုပေါင်း (Total)</td>
+                  <td style="border:1px solid #333;padding:5px;text-align:right;">${formatNumber(totalQty)}</td>
+                  <td style="border:1px solid #333;padding:5px;"></td>
+                  <td style="border:1px solid #333;padding:5px;text-align:right;">${formatNumber(totalAmount)}</td>
+                  <td style="border:1px solid #333;padding:5px;"></td>
+                </tr>
+              </tfoot>
+            </table>
+          `;
+        }
+        wrapper.appendChild(pageDiv);
+      });
+
+      const opt = {
+        margin: 8,
+        filename: `All_Sheets_Report_${getTodayISO()}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+      };
+
+      html2pdf().set(opt).from(wrapper).save();
+    }
+
+    checkAuth();
+    renderTabs();
+    renderSheet();
+  </script>
+</body>
+</html>
